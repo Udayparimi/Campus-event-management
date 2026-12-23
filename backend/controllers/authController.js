@@ -1,5 +1,5 @@
 import User from "../models/User.js";
-import generateToken from "../utils/generateToken.js";
+import { startSession } from "../middleware/session.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 
 export const registerUser = asyncHandler(async (req, res) => {
@@ -27,6 +27,9 @@ export const registerUser = asyncHandler(async (req, res) => {
     allowedRole = "admin";
   }
 
+  if (await User.exists({ email })) {
+    return res.status(409).json({ success: false, message: "Registration unavailable. Try signing in." });
+  }
   const user = await User.create({
     name,
     email,
@@ -35,12 +38,12 @@ export const registerUser = asyncHandler(async (req, res) => {
     department: department || "",
   });
 
-  const token = generateToken(user._id, user.role);
+  const credentials = await startSession(req, user);
 
   res.status(201).json({
     success: true,
     message: "Registration successful",
-    token,
+    ...credentials,
     user: {
       id: user._id,
       name: user.name,
@@ -64,12 +67,12 @@ export const loginUser = asyncHandler(async (req, res) => {
     return res.status(401).json({ success: false, message: "Invalid email or password" });
   }
 
-  const token = generateToken(user._id, user.role);
+  const credentials = await startSession(req, user);
 
   res.status(200).json({
     success: true,
     message: "Login successful",
-    token,
+    ...credentials,
     user: {
       id: user._id,
       name: user.name,

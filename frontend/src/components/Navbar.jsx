@@ -11,8 +11,8 @@ export default function Navbar() {
   if (user) links.push(["/myregistration", "My registrations"]);
   if (user?.role === "admin") links.push(["/create-event", "Create event"], ["/verify-pass", "Verify pass"]);
 
-  function signOut() {
-    logout();
+  async function signOut() {
+    if (!(await logout())) return;
     close();
     navigate("/login");
   }

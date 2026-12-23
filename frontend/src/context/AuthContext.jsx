@@ -10,29 +10,42 @@ export const AuthProvider = ({ children }) => {
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    const clear = () => {
+      setUser(null);
+      if (import.meta.env.DEV) sessionStorage.removeItem("token");
+    };
+    window.addEventListener("campus-session-ended", clear);
     async function restore() {
       try {
-        if (sessionStorage.getItem("token")) {
-          const { data } = await api.get("/auth/me");
+        if (import.meta.env.PROD) {
+          for (const storage of [sessionStorage, localStorage]) {
+            storage.removeItem("token");
+            storage.removeItem("user");
+          }
+        }
+        const endpoint = import.meta.env.PROD ? "/auth/session" : "/auth/me";
+        if (import.meta.env.PROD || sessionStorage.getItem("token")) {
+          const { data } = await api.get(endpoint);
           if (active) setUser(data.user);
         }
       } catch {
-        if (active) setError("Please sign in to continue.");
+        if (active) setError("Could not restore sign-in. Check your connection.");
       } finally {
         if (active) setRestoring(false);
       }
     }
     restore();
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.removeEventListener("campus-session-ended", clear);
+    };
   }, []);
 
   async function authenticate(endpoint, payload) {
     setLoading(true);
     try {
       const { data } = await api.post(endpoint, payload);
-      sessionStorage.setItem("token", data.token);
+      if (import.meta.env.DEV) sessionStorage.setItem("token", data.token);
       setUser(data.user);
     } finally {
       setLoading(false);
@@ -42,9 +55,16 @@ export const AuthProvider = ({ children }) => {
   const login = (email, password) => authenticate("/auth/login", { email, password });
   const register = payload => authenticate("/auth/register", payload);
 
-  const logout = () => {
-    sessionStorage.removeItem("token");
-    setUser(null);
+  const logout = async () => {
+    try {
+      if (import.meta.env.PROD) await api.post("/auth/logout", {});
+      else sessionStorage.removeItem("token");
+      setUser(null);
+      return true;
+    } catch {
+      window.alert("Sign-out could not be confirmed. Reconnect and try again.");
+      return false;
+    }
   };
 
   return (

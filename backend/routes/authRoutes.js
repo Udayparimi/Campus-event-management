@@ -1,3 +1,5 @@
+import { asyncHandler } from "../middleware/errorHandler.js";
+import { currentUser, endSession } from "../middleware/session.js";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { registerUser, loginUser, getMe } from "../controllers/authController.js";
@@ -17,5 +19,10 @@ const limitAuthAttempts = rateLimit({
 router.post("/register", limitAuthAttempts, validateRegisterInput, registerUser);
 router.post("/login", limitAuthAttempts, validateLoginInput, loginUser);
 router.get("/me", protect, getMe);
+
+router.get("/session", asyncHandler(async (req, res) => {
+  res.json({ user: await currentUser(req) });
+}));
+router.post("/logout", asyncHandler(endSession));
 
 export default router;

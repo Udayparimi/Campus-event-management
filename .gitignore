@@ -31,3 +31,13 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 .idea/
+*.key
+*.pem
+*.enc
+*.pfx
+*.p12
+*.dump
+*.bak
+__pycache__/
+.venv/
+ops/private/

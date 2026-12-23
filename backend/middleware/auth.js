@@ -1,7 +1,17 @@
+import { currentUser, inProduction } from "./session.js";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
 export const protect = async (req, res, next) => {
+  if (inProduction()) {
+    try {
+      req.user = await currentUser(req);
+      if (!req.user) return res.status(401).json({ success: false, message: "Sign in to continue." });
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  }
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith("Bearer ")) {

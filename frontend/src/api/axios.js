@@ -5,25 +5,20 @@ const api = axios.create({
   baseURL: import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://127.0.0.1:5000/api"),
 });
 
-api.interceptors.request.use((config) => {
-  const token = sessionStorage.getItem("token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+// Development preserves the coursework bearer API. Production uses only
+// an HttpOnly cookie on the application's own origin.
+if (import.meta.env.DEV) {
+  api.interceptors.request.use(config => {
+    const token = sessionStorage.getItem("token");
+    if (token) config.headers.Authorization = "Bearer " + token;
+    return config;
+  });
+}
+api.interceptors.response.use(response => response, error => {
+  if (error.response?.status === 401 && error.config?.url !== "/auth/login") {
+    window.dispatchEvent(new Event("campus-session-ended"));
   }
-  return config;
+  return Promise.reject(error);
 });
-
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401 && sessionStorage.getItem("token")) {
-      sessionStorage.removeItem("token");
-      if (window.location.pathname !== "/login") {
-        window.location.href = "/login";
-      }
-    }
-    return Promise.reject(error);
-  }
-);
 
 export default api;

@@ -1,3 +1,4 @@
+import { attachSessions, requireConfiguration, inProduction } from "./middleware/session.js";
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
@@ -9,7 +10,8 @@ import verifyRoutes from "./routes/verifyRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 
 dotenv.config();
-if ((process.env.JWT_SECRET?.trim().length || 0) < 32 || process.env.JWT_SECRET === "change_this_secret_key") {
+if (inProduction()) requireConfiguration();
+else if ((process.env.JWT_SECRET?.trim().length || 0) < 32 || process.env.JWT_SECRET === "change_this_secret_key") {
   throw new Error("Set JWT_SECRET to a private random signing key before starting the API.");
 }
 if ((process.env.ADMIN_INVITE_CODE && process.env.ADMIN_INVITE_CODE.trim().length < 16) || process.env.ADMIN_INVITE_CODE === "change_this_admin_code") {
@@ -18,7 +20,8 @@ if ((process.env.ADMIN_INVITE_CODE && process.env.ADMIN_INVITE_CODE.trim().lengt
 await connectDB();
 
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
+if (inProduction()) attachSessions(app);
+else app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   res.set("X-Content-Type-Options", "nosniff");
