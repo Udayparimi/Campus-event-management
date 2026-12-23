@@ -10,8 +10,6 @@ export const AuthProvider = ({ children }) => {
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    const saved = localStorage.getItem("token");
-    if (saved && !sessionStorage.getItem("token")) sessionStorage.setItem("token", saved);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     async function restore() {

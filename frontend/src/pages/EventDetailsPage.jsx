@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
+import { downloadCalendar } from "./calendar.mjs";
 import CountdownTimer from "../components/CountdownTimer.jsx";
 import RegistrationModal from "../components/RegistrationModal.jsx";
 import EventPassModal from "../components/EventPassModal.jsx";
@@ -164,6 +165,13 @@ const EventDetailsPage = () => {
         <div className="pt-3 border-t border-gray-100">
           <p className="text-xs uppercase tracking-wide text-gray-400 mb-2">Countdown</p>
           <CountdownTimer targetDate={event.eventDate} status={event.status} />
+          {event.eventDate && Number.isFinite(Date.parse(event.eventDate)) &&
+            !["Cancelled", "Completed"].includes(event.status) && (
+              <button type="button" onClick={() => downloadCalendar(event)}
+                className="mt-4 rounded-lg border border-primary-600 px-3 py-2 text-sm font-semibold text-primary-600 hover:underline">
+                Add to calendar (.ics)
+              </button>
+            )}
         </div>
 
         <div className="flex flex-wrap gap-2 pt-2">

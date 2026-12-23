@@ -96,3 +96,9 @@ once an event is `Completed` or `Cancelled`, or once seats run out.
 - Registered and checked-in attendees both count toward event capacity.
 - Search matches event name, venue, resource person, and description.
 - Filters: event type, status. Sort: date, name, capacity.
+
+## Save an event to your calendar
+
+On the event details page, select **Add to calendar (.ics)**. Import the file into your calendar to save the start time, venue and description. The file is a snapshot. Check the event page for changes. Downloading it does not reserve a seat.
+
+Run `node --test calendar.test.mjs` from the repository root to check time zones, Unicode, escaping and closed events.

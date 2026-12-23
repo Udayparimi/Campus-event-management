@@ -18,7 +18,6 @@ if (process.env.ADMIN_INVITE_CODE === "change_this_admin_code") {
 await connectDB();
 
 const app = express();
-
 app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.disable("x-powered-by");
 app.use((req, res, next) => {
