@@ -45,7 +45,7 @@ const EventCard = ({ event, user, onRegister, onDelete, isRegistered, registerin
 
         {!isAdmin && (
           <button
-            disabled={isFull || isClosed || isRegistered || registering}
+            disabled={event.isPaid || isFull || isClosed || isRegistered || registering}
             onClick={() => onRegister(event)}
             className="btn-gradient px-3 py-1.5 text-sm rounded-lg"
           >
@@ -58,7 +58,7 @@ const EventCard = ({ event, user, onRegister, onDelete, isRegistered, registerin
               : isFull
               ? "Full"
               : event.isPaid
-              ? `Pay ₹${event.price} & Register`
+              ? "Paid registration unavailable"
               : "Register"}
           </button>
         )}

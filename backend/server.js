@@ -9,10 +9,10 @@ import verifyRoutes from "./routes/verifyRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 
 dotenv.config();
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET === "change_this_secret_key") {
+if ((process.env.JWT_SECRET?.trim().length || 0) < 32 || process.env.JWT_SECRET === "change_this_secret_key") {
   throw new Error("Set JWT_SECRET to a private random signing key before starting the API.");
 }
-if (process.env.ADMIN_INVITE_CODE === "change_this_admin_code") {
+if ((process.env.ADMIN_INVITE_CODE && process.env.ADMIN_INVITE_CODE.trim().length < 16) || process.env.ADMIN_INVITE_CODE === "change_this_admin_code") {
   throw new Error("Replace the example admin invite code or leave it blank to disable admin signup.");
 }
 await connectDB();
@@ -40,4 +40,4 @@ app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT, "127.0.0.1", () => console.log(`Server running on port ${PORT}`));

@@ -186,14 +186,14 @@ const EventDetailsPage = () => {
         <div className="flex flex-wrap gap-2 pt-2">
           {!isAdmin && !isRegistered && (
             <button
-              disabled={event.availableSeats <= 0 || busy || event.status === "Completed" || event.status === "Cancelled"}
+              disabled={event.isPaid || event.availableSeats <= 0 || busy || event.status === "Completed" || event.status === "Cancelled"}
               onClick={() => (user ? setShowRegisterModal(true) : navigate("/login", { state: { from: "/events/" + id } }))}
               className="btn-gradient rounded-lg px-5 py-2.5 text-sm"
             >
               {event.availableSeats <= 0
                 ? "Full"
                 : event.isPaid
-                ? `Pay ₹${event.price} & Register`
+                ? "Paid registration unavailable"
                 : "Register for this event"}
             </button>
           )}

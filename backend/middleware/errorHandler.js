@@ -4,7 +4,7 @@ export const notFound = (req, res, next) => {
 
 export const errorHandler = (err, req, res, next) => {
   let statusCode = err.statusCode || 500;
-  let message = err.message || "Internal server error";
+  let message = statusCode < 500 ? "Invalid request" : "Internal server error";
 
   if (err.name === "CastError") {
     statusCode = 400;
@@ -19,9 +19,7 @@ export const errorHandler = (err, req, res, next) => {
 
   if (err.name === "ValidationError") {
     statusCode = 400;
-    message = Object.values(err.errors)
-      .map((val) => val.message)
-      .join(", ");
+    message = "Check the submitted fields.";
   }
 
   res.status(statusCode).json({

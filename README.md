@@ -106,3 +106,13 @@ Run `node --test calendar.test.mjs` from the repository root to check time zones
 ## Interface notes
 
 The event artwork uses original CSS geometry to distinguish categories. Dates, capacity and availability come from event records.
+
+## Operating boundaries
+
+Use Node 24, a dedicated MongoDB database and one API process per database. Capacity checks serialize in that process. Multiple workers need a transactional reservation design first. Use independent random secrets for JWT_SECRET (at least 32 characters) and the optional ADMIN_INVITE_CODE (at least 16). Omit the latter to close admin signup. Keep both server-side.
+
+Run npm ci in both directories and npm run build in frontend. Serve frontend/dist behind HTTPS with a history fallback. Route /api to the loopback backend, set CLIENT_URL to the site origin and start the backend with npm start. Keep request bodies, authorization headers and ticket URLs out of logs. Restrict access to the database and set an attendee retention policy before collecting personal data.
+
+New events are free. Paid bookings are unavailable. No card form or simulated charge is used. Historical paid entries are demo records and do not prove payment.
+
+Run `node --test backend/booking.test.mjs calendar.test.mjs` from the repository root after installing dependencies. The tests use no accounts, server or live payment network.

@@ -1,3 +1,4 @@
+import { eventWrite } from "../utils/eventWrite.js";
 import Event from "../models/Event.js";
 import Registration, { SEAT_OCCUPYING_STATUSES } from "../models/Registration.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
@@ -85,6 +86,7 @@ export const createEvent = asyncHandler(async (req, res) => {
   const { eventName, eventType, resourcePerson, eventDate, venue, maxParticipants, description, isPaid, price } =
     req.body;
 
+  if (isPaid) return res.status(409).json({ success: false, message: "Only free events can be created." });
   const event = await Event.create({
     eventName,
     eventType,
@@ -101,7 +103,7 @@ export const createEvent = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, message: "Event created successfully", event });
 });
 
-export const updateEvent = asyncHandler(async (req, res) => {
+export const updateEvent = asyncHandler(eventWrite(async (req, res) => {
   const event = await Event.findById(req.params.id);
   if (!event) {
     return res.status(404).json({ success: false, message: "Event not found" });
@@ -116,21 +118,25 @@ export const updateEvent = asyncHandler(async (req, res) => {
     "maxParticipants",
     "description",
     "status",
-    "isPaid",
-    "price",
+
   ];
 
   updatableFields.forEach((field) => {
     if (req.body[field] !== undefined) event[field] = req.body[field];
   });
 
-  if (!event.isPaid) event.price = 0;
+  const reserved = await Registration.countDocuments({
+    event: event._id, status: { $in: SEAT_OCCUPYING_STATUSES },
+  });
+  if (!Number.isSafeInteger(event.maxParticipants) || event.maxParticipants < Math.max(1, reserved)) {
+    return res.status(400).json({ success: false, message: "Capacity must cover all reserved seats." });
+  }
 
   await event.save();
   res.status(200).json({ success: true, message: "Event updated successfully", event });
-});
+}));
 
-export const updateEventStatus = asyncHandler(async (req, res) => {
+export const updateEventStatus = asyncHandler(eventWrite(async (req, res) => {
   const { status } = req.body;
   const allowedStatuses = ["Upcoming", "Ongoing", "Completed", "Cancelled"];
 
@@ -147,9 +153,9 @@ export const updateEventStatus = asyncHandler(async (req, res) => {
   await event.save();
 
   res.status(200).json({ success: true, message: "Event status updated", event });
-});
+}));
 
-export const deleteEvent = asyncHandler(async (req, res) => {
+export const deleteEvent = asyncHandler(eventWrite(async (req, res) => {
   const event = await Event.findById(req.params.id);
   if (!event) {
     return res.status(404).json({ success: false, message: "Event not found" });
@@ -159,4 +165,4 @@ export const deleteEvent = asyncHandler(async (req, res) => {
   await event.deleteOne();
 
   res.status(200).json({ success: true, message: "Event deleted successfully" });
-});
+}));

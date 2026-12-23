@@ -1,3 +1,4 @@
+import { eventWrite } from "../utils/eventWrite.js";
 import Registration, { SEAT_OCCUPYING_STATUSES } from "../models/Registration.js";
 import Event from "../models/Event.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
@@ -13,59 +14,9 @@ const createUniqueTicketCode = async () => {
   return code;
 };
 
-// Standard Luhn check — catches typos/garbage without needing a real
-// card network to validate against.
-const passesLuhnCheck = (cardNumber) => {
-  const digits = cardNumber.replace(/\s+/g, "");
-  if (!/^\d{13,19}$/.test(digits)) return false;
-  let sum = 0;
-  let shouldDouble = false;
-  for (let i = digits.length - 1; i >= 0; i -= 1) {
-    let d = parseInt(digits[i], 10);
-    if (shouldDouble) {
-      d *= 2;
-      if (d > 9) d -= 9;
-    }
-    sum += d;
-    shouldDouble = !shouldDouble;
-  }
-  return sum % 10 === 0;
-};
-
-// This project has no live payment provider wired up, so paid
-// registrations run through this local mock gateway instead: it validates
-// the card fields are well-formed (Luhn check, non-expired MM/YY, CVV
-// shape) and "authorizes" the charge without contacting any real network
-// or moving real money. Swap this out for a real gateway's server-side
-// charge/confirm call before taking this to production.
-const processMockPayment = (payment = {}) => {
-  const cardName = (payment.cardName || "").trim();
-  const cardNumber = (payment.cardNumber || "").trim();
-  const expiry = (payment.expiry || "").trim();
-  const cvv = (payment.cvv || "").trim();
-
-  if (!cardName) return { ok: false, message: "Cardholder name is required" };
-  if (!passesLuhnCheck(cardNumber)) return { ok: false, message: "That card number doesn't look valid" };
-
-  const expiryMatch = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(expiry);
-  if (!expiryMatch) return { ok: false, message: "Expiry must be in MM/YY format" };
-  const expiryDate = new Date(2000 + Number(expiryMatch[2]), Number(expiryMatch[1]), 0, 23, 59, 59);
-  if (expiryDate < new Date()) return { ok: false, message: "That card has expired" };
-
-  if (!/^\d{3,4}$/.test(cvv)) return { ok: false, message: "CVV must be 3 or 4 digits" };
-
-  return {
-    ok: true,
-    transactionId: `TXN-${Date.now().toString(36).toUpperCase()}-${Math.random()
-      .toString(36)
-      .slice(2, 7)
-      .toUpperCase()}`,
-  };
-};
-
-export const registerForEvent = asyncHandler(async (req, res) => {
+export const registerForEvent = asyncHandler(eventWrite(async (req, res) => {
   const { eventId } = req.params;
-  const { phone, studentId, notes, payment } = req.body;
+  const { phone, studentId, notes } = req.body;
 
   const event = await Event.findById(eventId);
   if (!event) {
@@ -89,28 +40,15 @@ export const registerForEvent = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: "No seats available for this event" });
   }
 
-  // Paid events must clear the mock payment gateway before a seat is
-  // ever reserved — a failed/missing charge never falls back to a free
-  // registration.
-  let paymentFields = {
+  if (event.isPaid) {
+    return res.status(409).json({ success: false, message: "Paid registration is unavailable." });
+  }
+  const paymentFields = {
     paymentStatus: "Not Required",
     amountPaid: 0,
     paymentId: "",
     paymentMethod: "",
   };
-
-  if (event.isPaid) {
-    const result = processMockPayment(payment);
-    if (!result.ok) {
-      return res.status(402).json({ success: false, message: result.message });
-    }
-    paymentFields = {
-      paymentStatus: "Paid",
-      amountPaid: event.price,
-      paymentId: result.transactionId,
-      paymentMethod: "Card",
-    };
-  }
 
   let registration;
   if (existing) {
@@ -120,7 +58,7 @@ export const registerForEvent = asyncHandler(async (req, res) => {
     existing.notes = notes || "";
     existing.checkedInAt = null;
     Object.assign(existing, paymentFields);
-    if (!existing.ticketCode) existing.ticketCode = await createUniqueTicketCode();
+    existing.ticketCode = await createUniqueTicketCode();
     registration = await existing.save();
   } else {
     registration = await Registration.create({
@@ -135,9 +73,9 @@ export const registerForEvent = asyncHandler(async (req, res) => {
   }
 
   res.status(201).json({ success: true, message: "Registered successfully", registration });
-});
+}));
 
-export const cancelRegistration = asyncHandler(async (req, res) => {
+export const cancelRegistration = asyncHandler(eventWrite(async (req, res) => {
   const { eventId } = req.params;
 
   const registration = await Registration.findOneAndUpdate(
@@ -150,7 +88,7 @@ export const cancelRegistration = asyncHandler(async (req, res) => {
   }
 
   res.status(200).json({ success: true, message: "Registration cancelled", registration });
-});
+}));
 
 export const getMyRegistrations = asyncHandler(async (req, res) => {
   const registrations = await Registration.find({ user: req.user._id })

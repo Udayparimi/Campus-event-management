@@ -27,7 +27,7 @@ export const validateEventInput = (req, res, next) => {
   else if (isNaN(Date.parse(eventDate))) errors.eventDate = "Event date is invalid";
   if (isEmpty(venue)) errors.venue = "Venue is required";
   if (isEmpty(maxParticipants)) errors.maxParticipants = "Maximum participants is required";
-  else if (isNaN(Number(maxParticipants)) || Number(maxParticipants) < 1)
+  else if (!Number.isSafeInteger(Number(maxParticipants)) || Number(maxParticipants) < 1)
     errors.maxParticipants = "Maximum participants must be a positive number";
   if (isEmpty(description)) errors.description = "Description is required";
 
@@ -46,7 +46,12 @@ export const validateEventInput = (req, res, next) => {
 // Validates the event registration form (captured at the moment a student
 // registers, separate from their account profile).
 export const validateRegistrationInput = (req, res, next) => {
-  const { phone, studentId, notes } = req.body;
+  const details = req.body || {};
+  const allowed = ["phone", "studentId", "notes"];
+  if (Object.entries(details).some(([key, value]) => !allowed.includes(key) || typeof value !== "string")) {
+    return res.status(400).json({ success: false, message: "Only attendee details are accepted." });
+  }
+  const { phone, studentId, notes } = details;
   const errors = {};
 
   if (isEmpty(phone)) errors.phone = "Phone number is required";

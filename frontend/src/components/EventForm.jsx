@@ -180,39 +180,9 @@ const EventForm = ({ initialValues, onSubmit, submitLabel = "Create Event", subm
         {touched.description && errors.description && <p className="text-xs text-red-500 mt-1">{errors.description}</p>}
       </div>
 
-      <div className="rounded-xl border border-primary-100 bg-primary-50/60 p-4 space-y-3">
-        <label className="flex items-center gap-2 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            name="isPaid"
-            checked={values.isPaid}
-            onChange={handleChange}
-            className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-          />
-          <span className="text-sm font-semibold text-gray-800">💳 This is a paid event</span>
-        </label>
-
-        {values.isPaid && (
-          <div className="animate-fade-in">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Ticket Price (₹)</label>
-            <input
-              type="number"
-              name="price"
-              min="1"
-              step="1"
-              value={values.price}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              className={fieldClass("price")}
-              placeholder="e.g. 299"
-            />
-            {touched.price && errors.price && <p className="text-xs text-red-500 mt-1">{errors.price}</p>}
-            <p className="text-xs text-gray-500 mt-1">
-              Students will need to complete checkout to reserve a seat at this event.
-            </p>
-          </div>
-        )}
-      </div>
+      <p className="text-sm text-gray-700">
+        {values.isPaid ? "Paid registration is paused. Existing prices are preserved." : "Free admission · No payment details collected."}
+      </p>
 
       <button type="submit" disabled={submitting} className="btn-gradient rounded-lg px-5 py-2.5">
         {submitting ? "Saving..." : submitLabel}
