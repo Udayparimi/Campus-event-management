@@ -32,6 +32,8 @@ const EventDetailsPage = () => {
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
+  const [attendeeSearch, setAttendeeSearch] = useState("");
+  const [listState, setListState] = useState("loading");
   const [registrations, setRegistrations] = useState([]);
   const [myRegistration, setMyRegistration] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -53,11 +55,13 @@ const EventDetailsPage = () => {
 
   const fetchRegistrations = async () => {
     if (!isAdmin) return;
+    setListState("loading");
     try {
       const { data } = await api.get(`/events/${id}/registrations`);
       setRegistrations(data.registrations);
+      setListState("ready");
     } catch (err) {
-      // admin-only view, ignore silently for non-admins
+      setListState("error");
     }
   };
 
@@ -124,6 +128,11 @@ const EventDetailsPage = () => {
     return <p className="max-w-3xl mx-auto px-4 py-8 text-red-500 text-sm text-center">{errorMsg}</p>;
   if (!event) return null;
 
+  const active = registrations.filter(r => r.status !== "Cancelled");
+  const checkedIn = active.filter(r => r.status === "Attended").length;
+  const matching = registrations.filter(r => [r.user?.name, r.studentId, r.status].some(
+    field => String(field || "").toLowerCase().includes(attendeeSearch.trim().toLowerCase())
+  ));
   const isRegistered = !!myRegistration && myRegistration.status !== "Cancelled";
 
   return (
@@ -155,7 +164,7 @@ const EventDetailsPage = () => {
           <p>📍 Venue: {event.venue}</p>
           <p>
             📅 Date:{" "}
-            {new Date(event.eventDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
+            {new Date(event.eventDate).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
           </p>
           <p>
             🎟️ Seats: {event.availableSeats} / {event.maxParticipants} available
@@ -230,9 +239,21 @@ const EventDetailsPage = () => {
 
       {isAdmin && (
         <div className="card-surface p-6">
-          <h2 className="text-lg font-bold text-gray-900 mb-3">Registrations ({registrations.length})</h2>
-          {registrations.length === 0 ? (
-            <p className="text-sm text-gray-500">No one has registered yet.</p>
+          <h2 className="text-xl font-bold text-gray-900">Attendance desk</h2>
+          {listState === "loading" ? <p role="status">Loading the guest list…</p> :
+           listState === "error" ? <p role="alert">Could not load registrations. <button type="button" onClick={fetchRegistrations}>Retry</button></p> : (
+            <>
+              <div className="desk-metrics">
+                <p>Booked <b>{active.length} / {event.maxParticipants}</b></p>
+                <p>Checked in <b>{checkedIn} / {active.length}</b></p>
+                <p>Expected <b>{active.length - checkedIn}</b></p>
+              </div>
+              <input type="search" aria-label="Search attendees" placeholder="Find a name, student ID or status"
+                className="input-field mb-4" value={attendeeSearch} onChange={e => setAttendeeSearch(e.target.value)} />
+            </>
+          )}
+          {listState === "ready" && (matching.length === 0 ? (
+            <p role="status">{registrations.length ? "No matching attendees. Clear the search to see everyone." : "No registrations yet."}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
@@ -246,7 +267,7 @@ const EventDetailsPage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {registrations.map((r) => (
+                  {matching.map((r) => (
                     <tr key={r._id} className="border-b border-gray-100">
                       <td className="py-2 pr-4">
                         <p className="font-medium text-gray-900">{r.user?.name}</p>
@@ -273,7 +294,7 @@ const EventDetailsPage = () => {
                 </tbody>
               </table>
             </div>
-          )}
+          ))}
         </div>
       )}
 
